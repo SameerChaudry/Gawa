@@ -60,10 +60,19 @@ class SidebarWidget(QFrame):
         self.resize_height_spinbox.setToolTip("Output canvas height in pixels. Set to 0 to derive it from Width.")
         layout.addWidget(option_row(self.resize_enabled, self.resize_width_label, self.resize_width_spinbox,
             self.resize_height_label, self.resize_height_spinbox))
-        for widget in (self.resize_width_label, self.resize_width_spinbox,
-            self.resize_height_label, self.resize_height_spinbox):
-            widget.setEnabled(False)
-            _ = self.resize_enabled.toggled.connect(widget.setEnabled)
+
+        def update_resize_controls(enabled: bool) -> None:
+            self.resize_width_spinbox.setEnabled(enabled)
+            self.resize_height_spinbox.setEnabled(enabled)
+            if enabled:
+                self.resize_width_spinbox.setToolTip("Output width in pixels. Set to 0 to calculate it from Height and preserve aspect ratio")
+                self.resize_height_spinbox.setToolTip("Output height in pixels. Set to 0 to calculate it from Width and preserve aspect ratio.")
+            else:
+                self.resize_width_spinbox.setToolTip("Enable Resize to set the output width")
+                self.resize_height_spinbox.setToolTip("Enable Resize to set the output height")
+
+        _ = self.resize_enabled.toggled.connect(update_resize_controls)
+        update_resize_controls(self.resize_enabled.isChecked())
 
         self.frames_fps_label: QLabel = QLabel("Frames FPS:")
         self.frames_fps_spinbox: QDoubleSpinBox = QDoubleSpinBox()
@@ -80,6 +89,7 @@ class SidebarWidget(QFrame):
         self.video_fps_spinbox.setSingleStep(1)
         self.video_fps_spinbox.setValue(0)
         self.video_fps_spinbox.setToolTip("Frame rate used when decoding video inputs. 0 uses the video's source frame rate. Does not affect image inputs")
+
         layout.addWidget(option_row(self.frames_fps_label, self.frames_fps_spinbox,
             self.video_fps_label, self.video_fps_spinbox))
         for widget in (self.frames_fps_label, self.frames_fps_spinbox,
@@ -117,6 +127,7 @@ class SidebarWidget(QFrame):
             _ = self.delay_speed_enabled.toggled.connect(widget.setVisible)
 
         self.benchmarks_button: QPushButton = QPushButton("Benchmarks")
+        self.benchmarks_button.setToolTip("Show reference benchmark results for the selected output format")
         layout.addWidget(option_row(self.benchmarks_button))
         layout.addStretch()
 
@@ -136,11 +147,31 @@ class SidebarWidget(QFrame):
     def update_fps_controls(self, has_video: bool | None = None, has_static_frames: bool | None = None,
     framerate_conflict: bool | None = None) -> None:
         if has_video is not None: self._has_video = has_video
-        if has_static_frames is not None:  self._has_static_frames = has_static_frames
+        if has_static_frames is not None: self._has_static_frames = has_static_frames
         if framerate_conflict is not None: self._frame_rate_conflict = framerate_conflict
+
         static_frames_enabled = self._has_static_frames and not self._frame_rate_conflict
-        for widget in (self.frames_fps_label, self.frames_fps_spinbox): widget.setEnabled(static_frames_enabled)
-        for widget in (self.video_fps_label, self.video_fps_spinbox): widget.setEnabled(self._has_video)
+        self.frames_fps_spinbox.setEnabled(static_frames_enabled)
+        self.video_fps_spinbox.setEnabled(self._has_video)
+
+        if static_frames_enabled:
+            fmt = self._current_format or "gif"
+            max_fps = MAX_FPS.get(fmt, 90)
+            frames_tooltip = f"Frame rate used for static images in an imported folder. Maximum {max_fps} fps for {fmt.upper()}"
+        elif self._frame_rate_conflict: frames_tooltip = "Unavailable, the selected encoder has a frame-rate conflict"
+        else: frames_tooltip = "Unavailable, add a folder containing supported static frames"
+
+        self.frames_fps_label.setToolTip(frames_tooltip)
+        self.frames_fps_spinbox.setToolTip(frames_tooltip)
+
+        if self._has_video:
+            fmt = self._current_format or "gif"
+            max_fps = MAX_FPS.get(fmt, 90)
+            video_tooltip = f"Frame rate used when decoding video inputs. Preserves the original duration. 0 uses the video's source frame rate. Maximum {max_fps} fps for {fmt.upper()}. Does not affect image inputs"
+        else: video_tooltip = "Unavailable, no supported video input"
+
+        self.video_fps_label.setToolTip(video_tooltip)
+        self.video_fps_spinbox.setToolTip(video_tooltip)
 
     # Restore the previously selected quality when switching away from apng since apng is lossless
     def _remember_quality_value(self, value: int) -> None:
@@ -192,7 +223,7 @@ class SidebarWidget(QFrame):
         self.frames_fps_spinbox.setMaximum(max_fps)
         self.frames_fps_spinbox.setToolTip(f"Frame rate used for static images in an imported folder. Maximum {max_fps} fps for {fmt.upper()}")
         self.video_fps_spinbox.setMaximum(max_fps)
-        self.video_fps_spinbox.setToolTip(f"Frame rate used when decoding video inputs. 0 uses the video's source frame rate. Maximum {max_fps} fps for {fmt.upper()}. Does not affect image inputs")
+        self.video_fps_spinbox.setToolTip(f"Frame rate used when decoding video inputs. Preserves the original duration. 0 uses the video's source frame rate. Maximum {max_fps} fps for {fmt.upper()}. Does not affect image inputs")
         clear_layout(self._layout)
         self.options = {}
         self.update_fps_controls(framerate_conflict=False)
@@ -222,7 +253,9 @@ class SidebarWidget(QFrame):
 
     def _build_gif(self, deps: dict[str, bool]) -> None:
         gifski = QCheckBox("Use Gifski")
+        gifski.setToolTip("Use gifski for GIF encoding")
         use_ffmpeg = QCheckBox("Use ffmpeg")
+        use_ffmpeg.setToolTip("Use ffmpeg for GIF encoding")
         dither = QCheckBox("Apply Dithering")
         dither.setChecked(False)
         dither.setToolTip("Apply sierra2_4a dithering to the GIF")

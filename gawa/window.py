@@ -14,7 +14,7 @@ from gawa.extraction import FRAME_SUFFIXES, VIDEO_SUFFIXES, get_frame_files, ins
 from gawa.grid import ImageGridWidget, ResizingScrollArea
 from gawa.sidebar import SidebarWidget
 
-BENCHMARK_INTRO = "These are just the results from testing 263 254x450 png frames of a flat color animation using different encoding options for each of the 4 formats. Don't take these too literally as these are provided just for reference, because different encoders support different inputs, work better for specific kinds of content, have certain limitations, etc. For more details, read benchmarks.md"
+BENCHMARK_INTRO = "These are just the results from testing 263 254x450 png frames of a flat color animation using different encoding options for each of the 4 formats on a very slow machine. Don't take these too literally as these are provided just for reference, because different encoders support different inputs, work better for specific kinds of content, have certain limitations, etc. For more details, read benchmarks.md"
 
 BENCHMARKS = {
     "gif": """GIF Benchmarks

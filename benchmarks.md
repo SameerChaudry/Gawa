@@ -2,7 +2,7 @@
 
 Source: 263 frames, 254x450, 25 fps (40 ms/frame), extracted from a slightly lossy webp. Frames are fully opaque. All encodes use only the extracted PNG frames as input
 
-These are just the results from testing 263 254x450 png frames of a flat color animation using different encoding options for each of the 4 formats. Don't take these too literally as these are provided just for reference, because different encoders support different inputs, work better for specific kinds of content, have certain limitations, etc
+These are just the results from testing 263 254x450 png frames of a flat color animation using different encoding options for each of the 4 formats on a very slow machine. Don't take these too literally as these are provided just for reference, because different encoders support different inputs, work better for specific kinds of content, have certain limitations, etc
 
 **VMAF:** VMAF is a tool made by Netflix to objectively compare the quality of video content with a score from 0 to 100. Each output is decoded back to per-frame PNGs (Pillow), converted to libsvtav1 y4m at 25 fps, and compared to the reference y4m with the standalone `vmaf` CLI (`vmaf_v0.6.1`), over all 263 frames.
 **Ceiling:** feeding the reference frames through this same pipeline scores min 97.43 / mean 99.77 (not 100), so read those as the best achievable values here. I have not pinned down why identical input doesn't reach 100.
